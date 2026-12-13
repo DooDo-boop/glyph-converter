@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Glyph v2</title>
+  <style>
+    body {
+      background: #fff;
+      font-family: sans-serif;
+      padding: 20px;
+    }
+    textarea {
+      font-size: 20px;
+      padding: 10px;
+      width: 100%;
+      height: 120px;
+      margin-bottom: 20px;
+      resize: vertical;
+    }
+    .controls {
+      margin-bottom: 20px;
+    }
+    .controls label {
+      margin-right: 10px;
+      display: inline-block;
+      min-width: 180px;
+    }
+    #preview {
+      overflow: auto;
+    }
+    #preview > svg {
+      display: block;
+      max-width: none;
+    }
+  </style>
+</head>
+<body><h1>Glyph v2</h1>
+<textarea id="input" aria-label="Composition" placeholder="Type here..."></textarea>
+<div class="controls">
+<label>Layout <select id="mode"><option value="connected">Connected</option><option value="manual">Manual (v1)</option></select></label>
+<label>Spacing <input type="range" id="spacing" min="-80" max="50" step="1" value="0"> <output id="spacingValue">0</output>px</label>
+<label>Stroke weight <input type="range" id="weight" min="0.1" max="10" step="0.1" value="2"> <output id="weightValue">2</output></label>
+<label>Line spacing <input type="range" id="leading" min="-100" max="100" step="1" value="0"> <output id="leadingValue">0</output>px</label>
+<label>Scale <input type="range" id="scale" min="50" max="300" step="1" value="100"> <output id="scaleValue">100</output>%</label>
+<label><input type="checkbox" id="debug">Show attachments</label>
+<button id="save">Export current SVG</button></div>
+<p id="warning" role="status"></p><div id="preview"></div><script>
+
+const artwork = {
+",":"<path d=\"M26.88,47.67c14.27,5.95,30.82,6.45,46.24.06\"/>",
+"-":"<path d=\"M47.67,73.12c5.95-14.27,6.45-30.82.06-46.24\"/>",
+";":"<path d=\"M50.1,47.67c14.27,5.95,30.82,6.45,46.24.06\"/><path d=\"M3.66,47.67c14.27,5.95,30.82,6.45,46.24.06\"/>",
+"a":"<path d=\"M28.78,41.25c16.56,0,31.56,6.68,42.44,17.5\"/>",
+"b":"<path d=\"M41.11,28.64c10.98,10.91,17.78,26.02,17.78,42.72\"/>",
+"c":"<path d=\"M58.82,28.71c0,16.63-6.74,31.68-17.64,42.58\"/>",
+"d":"<path d=\"M71.29,41.18c-10.9,10.9-25.95,17.64-42.58,17.64\"/>",
+"e":"<path d=\"M71.24,58.76c-16.57,0-31.58-6.69-42.47-17.53\"/>",
+"f":"<path d=\"M58.87,71.35c-10.96-10.91-17.75-26.01-17.75-42.69\"/>",
+"g":"<path d=\"M41.23,71.24c0-16.58,6.7-31.59,17.54-42.48\"/>",
+"h":"<path d=\"M28.66,58.87c10.91-10.96,26-17.74,42.68-17.74\"/>",
+"i":"<path d=\"M14.11,41.25c16.56,0,31.56,6.68,42.44,17.5\"/><line x1=\"47.67\" y1=\"69.11\" x2=\"85.89\" y2=\"30.89\"/>",
+"j":"<path d=\"M15.58,28.64c10.98,10.91,17.78,26.02,17.78,42.72\"/><line x1=\"30.36\" y1=\"50\" x2=\"84.42\" y2=\"50\"/>",
+"k":"<path d=\"M39.58,28.71c0,16.63-6.74,31.68-17.64,42.58\"/><line x1=\"39.83\" y1=\"30.89\" x2=\"78.06\" y2=\"69.11\"/>",
+"l":"<path d=\"M71.04,41.18c-10.9,10.9-25.95,17.64-42.58,17.64\"/><line x1=\"71.54\" y1=\"22.97\" x2=\"71.54\" y2=\"77.03\"/>",
+"m":"<path d=\"M56.7,58.76c-16.57,0-31.58-6.69-42.47-17.53\"/><line x1=\"47.55\" y1=\"69.11\" x2=\"85.78\" y2=\"30.89\"/>",
+"n":"<path d=\"M38.56,71.35c-10.96-10.91-17.75-26.01-17.75-42.69\"/><line x1=\"25.13\" y1=\"50\" x2=\"79.19\" y2=\"50\"/>",
+"o":"<path d=\"M22.53,71.24c0-16.58,6.7-31.59,17.54-42.48\"/><line x1=\"39.25\" y1=\"30.89\" x2=\"77.47\" y2=\"69.11\"/>",
+"p":"<path d=\"M28.38,58.87c10.91-10.96,26-17.74,42.68-17.74\"/><line x1=\"71.62\" y1=\"22.97\" x2=\"71.62\" y2=\"77.03\"/>",
+"period":"<path d=\"M26.88,52.33c14.27-5.95,30.82-6.45,46.24-.06\"/>",
+"q":"<path d=\"M28.61,41.25c16.56,0,31.56,6.68,42.44,17.5\"/><line x1=\"71.39\" y1=\"22.97\" x2=\"71.39\" y2=\"77.03\"/>",
+"r":"<path d=\"M21.59,28.64c10.98,10.91,17.78,26.02,17.78,42.72\"/><line x1=\"40.19\" y1=\"69.11\" x2=\"78.41\" y2=\"30.89\"/>",
+"s":"<path d=\"M33.47,28.71c0,16.63-6.74,31.68-17.64,42.58\"/><line x1=\"30.12\" y1=\"50\" x2=\"84.17\" y2=\"50\"/>",
+"t":"<path d=\"M56.61,41.18c-10.9,10.9-25.95,17.64-42.58,17.64\"/><line x1=\"47.75\" y1=\"30.89\" x2=\"85.97\" y2=\"69.11\"/>",
+"u":"<path d=\"M71.07,58.76c-16.57,0-31.58-6.69-42.47-17.53\"/><line x1=\"71.4\" y1=\"22.97\" x2=\"71.4\" y2=\"77.03\"/>",
+"v":"<path d=\"M40.45,71.35c-10.96-10.91-17.75-26.01-17.75-42.69\"/><line x1=\"39.08\" y1=\"69.11\" x2=\"77.3\" y2=\"30.89\"/>",
+"w":"<path d=\"M21.01,71.24c0-16.58,6.7-31.59,17.54-42.48\"/><line x1=\"24.93\" y1=\"50\" x2=\"78.99\" y2=\"50\"/>",
+"x":"<path d=\"M14.48,58.87c10.91-10.96,26-17.74,42.68-17.74\"/><line x1=\"47.3\" y1=\"30.89\" x2=\"85.52\" y2=\"69.11\"/>",
+"y":"<line x1=\"23.35\" y1=\"50\" x2=\"77.4\" y2=\"50\"/><line x1=\"22.6\" y1=\"22.97\" x2=\"22.6\" y2=\"77.03\"/>",
+"z":"<line x1=\"11.77\" y1=\"69.11\" x2=\"49.99\" y2=\"30.89\"/><line x1=\"50.01\" y1=\"30.89\" x2=\"88.23\" y2=\"69.11\"/>",
+};
+// Sample the original centerlines once, retaining exact stroke endpoints.
+const paths = Object.fromEntries(Object.entries(artwork).map(([key,markup])=>{
+ // The artwork uses straight lines and single relative cubic Bézier curves.
+ // Sample their coordinates directly so startup needs no SVG layout APIs.
+ const strokes=markup.match(/<(?:line|path)\b[^>]*>/g).map(tag=>{
+   const attr=name=>tag.match(new RegExp(' '+name+'="([^"]+)"'))[1];
+   const line=tag.startsWith('<line');
+   let start,first,second,end;
+   if(line){
+     start=[+attr('x1'),+attr('y1')]; end=[+attr('x2'),+attr('y2')];
+   }else{
+     const [x,y,dx1,dy1,dx2,dy2,dx,dy]=attr('d').match(/-?(?:\d*\.)?\d+/g).map(Number);
+     start=[x,y]; first=[x+dx1,y+dy1]; second=[x+dx2,y+dy2]; end=[x+dx,y+dy];
+   }
+   return Array.from({length:321},(_,i)=>{
+     const t=i/320,u=1-t;
+     const axis=k=>line?u*start[k]+t*end[k]:
+       u**3*start[k]+3*u*u*t*first[k]+3*u*t*t*second[k]+t**3*end[k];
+     return {x:axis(0),y:axis(1)};
+   });
+ });
+ return [key,strokes];
+}));
+const el=id=>document.getElementById(id);
+const cache=new Map();
+function profile(key,weight){
+ const id=key+'/'+weight;
+ if(cache.has(id))return cache.get(id);
+ const rows=new Map(), radius=weight/2;
+ for(const stroke of paths[key])for(const {x,y} of stroke){
+   for(let row=Math.ceil((y-radius)*8);row<=(y+radius)*8;row++){
+     const dx=Math.sqrt(Math.max(0,radius**2-(row/8-y)**2));
+     const span=rows.get(row)||[Infinity,-Infinity];
+     span[0]=Math.min(span[0],x-dx);span[1]=Math.max(span[1],x+dx);rows.set(row,span);
+   }
+ }
+ cache.set(id,rows);return rows;
+}
+function render(){
+ const weight=Number(el('weight').value),debug=el('debug').checked;
+ el('weightValue').textContent=weight;
+ const ink=[],markers=[],unknown=new Set();
+ const connected=el('mode').value==='connected';
+ const scale=Number(el('scale').value)/100;
+ const spacing=Number(el('spacing').value)/scale;
+ const leading=Number(el('leading').value)/scale;
+ for(const id of ['spacing','leading','scale'])el(id+'Value').textContent=el(id).value;
+ let minX=0,maxX=0,minY=0,maxY=100;
+ function dot(x,y,r,color,fill,label){
+   if(debug)markers.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+color+'"><title>'+label+'</title></circle>');
+ }
+ const lines=el('input').value.split('\n');
+ lines.forEach((line,index)=>{
+   // Align stems on successive rows. A thick stroke needs extra clearance.
+   const y=index*((connected?54.06+weight:100)+leading);
+   minY=Math.min(minY,y);maxY=Math.max(maxY,y+100);
+   const edge=new Map();
+   let previous='',previousX=0;
+   for(const char of line){
+     const key=char===' '?'-':char==='.'?'period':char.replace(/[A-Z]/g,c=>c.toLowerCase());
+     if(!Object.hasOwn(artwork,key)){unknown.add(char);continue;}
+     let x=previous?previousX+100+spacing:0;
+     if(connected){
+     const rows=profile(key,weight);
+     x=-Infinity; let contact;
+     // Slide the new outline left until it first touches any ink on this row.
+     for(const [row,[left]] of rows){
+       if(!edge.has(row))continue;
+       const next=edge.get(row)-left;
+       if(next>x){x=next;contact=[edge.get(row),row/8];}
+     }
+     let reason='First ink contact on this baseline';
+     // Preserve the specimen’s designed tip-to-stroke junctions.
+     const midAt=(k,height)=>paths[k][0].reduce((a,b)=>Math.abs(b.y-height)<Math.abs(a.y-height)?b:a);
+     if(previous==='a'&&key==='-'){
+       const p=midAt('-',58.75);x=previousX+71.22-p.x;contact=[x+p.x,58.75];reason='Arc tip lands on the space stroke';
+     }else if(previous==='-'&&key==='d'){
+       const p=midAt('-',58.82);x=previousX+p.x-28.71;contact=[x+28.71,58.82];reason='Arc starts on the space stroke';
+     }else if(previous==='d'&&key==='period'){
+       const p=midAt('d',52.33);x=previousX+p.x-26.88;contact=[x+26.88,52.33];reason='Period starts on the rising arc';
+     }
+     if(!Number.isFinite(x)){x=previous?previousX+100:0;if(previous)dot(x+20,y+50,4,'#cc6500','none','No shared ink height');}
+     if(previous)x+=spacing;
+     if(contact && spacing===0)dot(contact[0],y+contact[1],4,'#00844b','none',reason);
+     for(const [row,[,right]] of rows)edge.set(row,Math.max(edge.get(row)??-Infinity,x+right));
+     }
+     ink.push('<g transform="translate('+x+' '+y+')">'+artwork[key]+'</g>');
+     for(const stroke of paths[key])for(const p of [stroke[0],stroke.at(-1)])dot(x+p.x,y+p.y,1.4,'#216db2','#216db2','Stroke tip');
+     minX=Math.min(minX,x);maxX=Math.max(maxX,x+100);previous=key;previousX=x;
+   }
+ });
+ const pad=Math.max(5,weight);
+ const width=Math.max(100,maxX-minX)+2*pad,height=maxY-minY+2*pad;
+ const bounds=[minX-pad,minY-pad,width,height].join(' ');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width*scale+'" height="'+height*scale+'" viewBox="'+bounds+'"><g fill="none" stroke="black" stroke-width="'+weight+'" stroke-linecap="round">'+ink.join('')+'</g>'+markers.join('')+'</svg>';
+ el('preview').innerHTML=svg;el('warning').textContent=unknown.size?'Omitted unsupported characters: '+[...unknown].join(' '):'';
+ return svg;
+}
+el('mode').addEventListener('input',()=>{
+ const manual=el('mode').value==='manual';
+ el('spacing').value=manual?-10:0;
+ el('leading').value=manual?10:0;
+});
+document.addEventListener('input',render);
+el('save').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([render()],{type:'image/svg+xml'}));
+ const link=document.createElement('a');link.href=url;link.download='glyph-v2.svg';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+render();
+</script>
+
+</body></html>
